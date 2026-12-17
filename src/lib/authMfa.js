@@ -40,7 +40,7 @@ export async function continueMfa(result, returnTo) {
 
 // provider: "google" | "microsoft" | "facebook" | "apple"
 export async function loginWithSocial(provider, returnTo) {
-  const response = await fetch(platformUrl(`/api/apps/public/login-info/by-id/${appId()}`));
+  const response = await fetch('/api/sign-in-options');
   if (!response.ok) throw new Error("Unable to load sign-in options");
   const info = await response.json();
   if (info.auth_config?.mfa_policy !== "required") return base44.auth.loginWithProvider(provider, returnTo);
