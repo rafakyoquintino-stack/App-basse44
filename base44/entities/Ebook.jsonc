@@ -1,0 +1,84 @@
+{
+  "type": "object",
+  "name": "Ebook",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "T\u00edtulo do e-book"
+    },
+    "author": {
+      "type": "string",
+      "description": "Autor"
+    },
+    "description": {
+      "type": "string",
+      "description": "Sinopse exibida na loja"
+    },
+    "category": {
+      "type": "string",
+      "description": "Categoria editorial"
+    },
+    "price_cents": {
+      "type": "number",
+      "description": "Pre\u00e7o em centavos (BRL)"
+    },
+    "pages": {
+      "type": "number",
+      "description": "N\u00famero de p\u00e1ginas"
+    },
+    "cover_url": {
+      "type": "string",
+      "description": "URL p\u00fablica da capa"
+    },
+    "cover_tone": {
+      "type": "string",
+      "description": "Tom da capa tipogr\u00e1fica quando n\u00e3o h\u00e1 imagem"
+    },
+    "language": {
+      "type": "string",
+      "description": "Idioma do livro"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "published",
+        "draft"
+      ],
+      "enumColors": [
+        "green",
+        "gray"
+      ],
+      "default": "draft",
+      "description": "Publicado na loja ou rascunho"
+    }
+  },
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.status": "published"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

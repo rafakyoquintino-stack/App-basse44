@@ -1,0 +1,67 @@
+{
+  "type": "object",
+  "name": "ReadingProgress",
+  "properties": {
+    "ebook_id": {
+      "type": "string",
+      "description": "E-book em leitura"
+    },
+    "page": {
+      "type": "number",
+      "description": "P\u00e1gina atual"
+    },
+    "total_pages": {
+      "type": "number",
+      "description": "Total de p\u00e1ginas do arquivo"
+    },
+    "percent": {
+      "type": "number",
+      "description": "Progresso de 0 a 100"
+    },
+    "last_read_at": {
+      "type": "string",
+      "description": "\u00daltima leitura"
+    }
+  },
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

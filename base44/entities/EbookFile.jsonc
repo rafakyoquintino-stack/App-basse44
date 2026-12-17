@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "name": "EbookFile",
+  "properties": {
+    "ebook_id": {
+      "type": "string",
+      "description": "E-book ao qual o arquivo pertence"
+    },
+    "file_uri": {
+      "type": "string",
+      "description": "Arquivo PDF (privado) ou URL externa"
+    },
+    "file_name": {
+      "type": "string",
+      "description": "Nome original do arquivo"
+    }
+  },
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
