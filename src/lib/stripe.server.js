@@ -1,10 +1,8 @@
-import { secrets } from "base44:runtime";
-
 const STRIPE_API = "https://api.stripe.com/v1";
 const STRIPE_VERSION = "2025-10-29.clover";
 
 function secretKey() {
-  const key = secrets.get("STRIPE_SECRET_KEY");
+  const key = process.env.STRIPE_SECRET_KEY;
   if (!key) throw new Error("Pagamentos não configurados.");
   return key;
 }
@@ -71,7 +69,7 @@ export function createCheckoutSession({ ebook, purchaseId, buyerId, successUrl, 
 // Verifies Stripe's `t=…,v1=…` signature over the raw body. Returns the parsed
 // event (the verified caller), or null for 401.
 export async function verifyStripeSignature({ request }) {
-  const secret = secrets.get("STRIPE_WEBHOOK_SECRET");
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
   const header = request.headers.get("stripe-signature");
   if (!secret) {
     console.error("stripe_webhook_no_secret");
