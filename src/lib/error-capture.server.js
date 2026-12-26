@@ -1,7 +1,6 @@
 // Base44 managed file: error-capture v1. Keep it as it is; Base44 replaces it with newer versions.
 // It reports the app's server errors to Base44, so the app's owner sees them as alerts.
 import { getRequest, getResponseStatus } from "@tanstack/react-start/server";
-import { env, waitUntil } from "cloudflare:workers";
 
 // Base44 sends it only on production requests of apps whose owner turned error reporting on.
 const FEED_CONTEXT_HEADER = "x-b44-feed-context";
@@ -37,7 +36,7 @@ function cutStack(stack) {
 }
 
 function scrubber() {
-  const secrets = Object.values(env)
+  const secrets = Object.values(process.env)
     .filter((value) => typeof value === "string" && value.length >= SECRET_MIN_CHARS)
     .sort((a, b) => b.length - a.length);
   return (text) => secrets.reduce((scrubbed, secret) => scrubbed.replaceAll(secret, "[redacted]"), text.toWellFormed());
@@ -171,11 +170,9 @@ export const recordErrorResponse = (request, result) =>
     const status = result?.response?.status;
     if (!(status >= 500) || !request.headers.has(FEED_CONTEXT_HEADER) || recorded.has(request)) return;
     const copy = result.response.clone();
-    waitUntil(
-      readJson(copy)
-        .then((body) => {
-          if (!recorded.has(request)) write(request, describe(body, loggedErrors.get(request) ?? []), { status });
-        })
-        .catch(() => {}),
-    );
+    void readJson(copy)
+      .then((body) => {
+        if (!recorded.has(request)) write(request, describe(body, loggedErrors.get(request) ?? []), { status });
+      })
+      .catch(() => {});
   });
