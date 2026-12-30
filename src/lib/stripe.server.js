@@ -17,14 +17,14 @@ async function stripeFetch(path, init) {
   return data;
 }
 
-export function stripePost(path, params) {
+export function stripePost(path, params, idempotencyKey) {
   return stripeFetch(path, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${secretKey()}`,
       "Content-Type": "application/x-www-form-urlencoded",
       "Stripe-Version": STRIPE_VERSION,
-      "Idempotency-Key": crypto.randomUUID(),
+      "Idempotency-Key": idempotencyKey || crypto.randomUUID(),
     },
     body: params.toString(),
   });
@@ -63,7 +63,11 @@ export function createCheckoutSession({ ebook, purchaseId, buyerId, successUrl, 
   if (appId) params.set("metadata[base44_app_id]", appId);
 
   const body = params.toString().replace("%7BCHECKOUT_SESSION_ID%7D", "{CHECKOUT_SESSION_ID}");
-  return stripePost("checkout/sessions", { toString: () => body });
+  return stripePost(
+    "checkout/sessions",
+    { toString: () => body },
+    `checkout-${purchaseId}`
+  );
 }
 
 // Verifies Stripe's `t=…,v1=…` signature over the raw body. Returns the parsed
