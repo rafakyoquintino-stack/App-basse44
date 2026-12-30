@@ -35,17 +35,64 @@ export const createCheckout = createServerFn({ method: "POST" })
       return { alreadyOwned: true, url: null, ebookId: ebook.id };
     }
 
+    // Reuse a pending purchase after a repeated click or a retried request.
+    // The Stripe idempotency key below also makes retries for this purchase stable.
+    const pending = await base44.entities.Purchase.filter(
+      { ebook_id: ebook.id, buyer_user_id: context.user.id, status: "pending" },
+      { limit: 1 }
+    );
+    let purchase = pending.items?.[0] || null;
+
+    if (purchase?.session_id) {
+      const previousSession = await stripeGet(
+        `checkout/sessions/${encodeURIComponent(purchase.session_id)}`
+      );
+
+      if (previousSession.status === "open" && previousSession.url) {
+        return {
+          alreadyOwned: false,
+          url: previousSession.url,
+          ebookId: ebook.id,
+          checkoutReused: true,
+        };
+      }
+
+      if (previousSession.payment_status === "paid") {
+        const result = await grantPurchase(base44, previousSession);
+        if (result.granted) return { alreadyOwned: true, url: null, ebookId: ebook.id };
+      }
+
+      if (previousSession.status === "expired" || previousSession.status === "complete") {
+        await base44.entities.Purchase.update(purchase.id, { status: "failed" });
+        purchase = null;
+      } else {
+        throw new Error("Já existe um pagamento em andamento. Tente novamente em instantes.");
+      }
+    }
+
     const origin = appOrigin();
-    const purchase = await base44.entities.Purchase.create({
-      ebook_id: ebook.id,
-      ebook_title: ebook.title,
-      buyer_user_id: context.user.id,
-      buyer_email: context.user.email,
-      amount_cents: price,
-      currency: "brl",
-      status: "pending",
-      provider: "stripe",
-    });
+    if (!purchase) {
+      purchase = await base44.entities.Purchase.create({
+        ebook_id: ebook.id,
+        ebook_title: ebook.title,
+        buyer_user_id: context.user.id,
+        buyer_email: context.user.email,
+        amount_cents: price,
+        currency: "brl",
+        status: "pending",
+        provider: "stripe",
+      });
+    } else if (
+      Math.round(Number(purchase.amount_cents)) !== price ||
+      String(purchase.currency || "").toLowerCase() !== "brl"
+    ) {
+      await base44.entities.Purchase.update(purchase.id, {
+        amount_cents: price,
+        currency: "brl",
+        ebook_title: ebook.title,
+        buyer_email: context.user.email,
+      });
+    }
 
     const session = await createCheckoutSession({
       ebook,
@@ -85,11 +132,19 @@ export const getBookFileUrl = createServerFn({ method: "POST" })
     const file = files.items?.[0];
     if (!file?.file_uri) throw new Error("O arquivo deste e-book ainda não foi enviado.");
 
-    if (/^https?:\/\//i.test(file.file_uri)) return { url: file.file_uri };
+    // Never return a permanent external URL for a paid file: it can be copied
+    // and shared outside the authenticated library. Store the PDF privately in
+    // Base44 and keep its private file URI in EbookFile.file_uri.
+    if (/^https?:\/\//i.test(file.file_uri)) {
+      throw new Error(
+        "Este e-book usa um link externo. Para proteger a compra, envie o PDF ao armazenamento privado e atualize o arquivo no painel."
+      );
+    }
 
     const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({
       file_uri: file.file_uri,
-      expires_in: 3600,
+      expires_in: 300,
     });
+    if (!signed_url) throw new Error("Não foi possível gerar o link seguro do e-book.");
     return { url: signed_url };
   });
