@@ -60,6 +60,9 @@ export const createCheckout = createServerFn({ method: "POST" })
       if (previousSession.payment_status === "paid") {
         const result = await grantPurchase(base44, previousSession);
         if (result.granted) return { alreadyOwned: true, url: null, ebookId: ebook.id };
+        throw new Error(
+          "O Stripe confirmou o pagamento, mas não foi possível validar a compra. Entre em contato com o suporte antes de tentar pagar novamente."
+        );
       }
 
       if (previousSession.status === "expired" || previousSession.status === "complete") {
