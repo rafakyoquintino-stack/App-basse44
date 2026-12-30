@@ -49,6 +49,14 @@ export const createCheckout = createServerFn({ method: "POST" })
       );
 
       if (previousSession.status === "open" && previousSession.url) {
+        if (
+          Math.round(Number(previousSession.amount_total)) !== price ||
+          String(previousSession.currency || "").toLowerCase() !== "brl"
+        ) {
+          throw new Error(
+            "Existe um checkout aberto com o preço anterior. Conclua ou aguarde essa sessão expirar antes de iniciar outro pagamento."
+          );
+        }
         return {
           alreadyOwned: false,
           url: previousSession.url,
